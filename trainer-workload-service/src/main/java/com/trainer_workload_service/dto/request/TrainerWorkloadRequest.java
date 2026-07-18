@@ -3,9 +3,10 @@ package com.trainer_workload_service.dto.request;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
+import java.io.Serializable;
 import java.time.LocalDate;
 
-public class TrainerWorkloadRequest {
+public class TrainerWorkloadRequest implements Serializable {
     @NotBlank
     private String trainerUsername;
 
