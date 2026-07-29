@@ -1,32 +1,26 @@
 package com.trainer_workload_service.model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Column;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.mapping.Document;
+
+import java.util.ArrayList;
+import java.util.List;
 
 //entity for trainer workload
-@Entity
+@Document(collection = "trainer_workloads")
+@CompoundIndex(name = "trainer_name_index", def = "{'trainerFirstName' : 1, 'trainerLastName' : 1}")
 public class TrainerWorkload {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private String id;
 
     private String trainerUsername;
     private String trainerFirstName;
     private String trainerLastName;
     private boolean active;
+    private List<TrainingYear> years = new ArrayList<>();
 
-    @Column(name = "training_year")
-    private int year;
-
-    @Column(name = "training_month")
-    private int month;
-
-    private int trainingSummaryDuration;
-
-    public Long getId() {
+    public String getId() {
         return id;
     }
 
@@ -62,27 +56,11 @@ public class TrainerWorkload {
         this.active = active;
     }
 
-    public int getYear() {
-        return year;
+    public List<TrainingYear> getYears() {
+        return years;
     }
 
-    public void setYear(int year) {
-        this.year = year;
-    }
-
-    public int getMonth() {
-        return month;
-    }
-
-    public void setMonth(int month) {
-        this.month = month;
-    }
-
-    public int getTrainingSummaryDuration() {
-        return trainingSummaryDuration;
-    }
-
-    public void setTrainingSummaryDuration(int trainingSummaryDuration) {
-        this.trainingSummaryDuration = trainingSummaryDuration;
+    public void setYears(List<TrainingYear> years) {
+        this.years = years;
     }
 }

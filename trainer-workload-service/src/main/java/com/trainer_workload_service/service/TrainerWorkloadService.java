@@ -3,6 +3,8 @@ package com.trainer_workload_service.service;
 import com.trainer_workload_service.dto.request.TrainerWorkloadRequest;
 import com.trainer_workload_service.dto.response.TrainerWorkloadResponse;
 import com.trainer_workload_service.model.TrainerWorkload;
+import com.trainer_workload_service.model.TrainingMonth;
+import com.trainer_workload_service.model.TrainingYear;
 import com.trainer_workload_service.repository.TrainerWorkloadRepository;
 import org.springframework.stereotype.Service;
 
@@ -17,55 +19,87 @@ public class TrainerWorkloadService {
 
     //сreates or updates a trainer's monthly workload
     public void updateWorkload(TrainerWorkloadRequest request) {
-        int year = request.getTrainingDate().getYear();
-        int month = request.getTrainingDate().getMonthValue();
+        TrainerWorkload trainerWorkload = repository
+                                                    .findByTrainerUsername(request.getTrainerUsername())
+                                                    .orElseGet(() -> {
+                                                        TrainerWorkload workload = new TrainerWorkload();
 
-        TrainerWorkload workload =
-                repository.findByTrainerUsernameAndYearAndMonth(
-                                request.getTrainerUsername(),
-                                year,
-                                month
-                        )
-                        .orElseGet(() -> {
+                                                        workload.setTrainerUsername(request.getTrainerUsername());
+                                                        workload.setTrainerFirstName(request.getTrainerFirstName());
+                                                        workload.setTrainerLastName(request.getTrainerLastName());
+                                                        workload.setActive(request.isActive());
 
-                            TrainerWorkload newWorkload = new TrainerWorkload();
+                                                        return workload;
+                                                    });
 
-                            newWorkload.setTrainerUsername(request.getTrainerUsername());
-                            newWorkload.setTrainerFirstName(request.getTrainerFirstName());
-                            newWorkload.setTrainerLastName(request.getTrainerLastName());
-                            newWorkload.setActive(request.isActive());
-                            newWorkload.setYear(year);
-                            newWorkload.setMonth(month);
-                            newWorkload.setTrainingSummaryDuration(0);
+        int yearValue = request.getTrainingDate().getYear();
+        int monthValue = request.getTrainingDate().getMonthValue();
 
-                            return newWorkload;
-                        });
+        TrainingYear year = trainerWorkload.getYears()
+                                                    .stream()
+                                                    .filter(y -> y.getYear() == yearValue)
+                                                    .findFirst()
+                                                    .orElseGet(() -> {
+                                                        TrainingYear newYear = new TrainingYear();
+                                                        newYear.setYear(yearValue);
+
+                                                        trainerWorkload.getYears().add(newYear);
+
+                                                        return newYear;
+                                                    });
+
+        TrainingMonth month = year.getMonths()
+                                            .stream()
+                                            .filter(m -> m.getMonth() == monthValue)
+                                            .findFirst()
+                                            .orElseGet(() -> {
+                                                TrainingMonth newMonth = new TrainingMonth();
+                                                newMonth.setMonth(monthValue);
+                                                newMonth.setTrainingSummaryDuration(0);
+
+                                                year.getMonths().add(newMonth);
+
+                                                return newMonth;
+                                            });
 
         if (request.getActionType().equalsIgnoreCase("ADD")) {
-            workload.setTrainingSummaryDuration(workload.getTrainingSummaryDuration() + request.getTrainingDuration());
-        } else if (request.getActionType().equalsIgnoreCase("DELETE")) {
-            workload.setTrainingSummaryDuration(
-                    Math.max(0, workload.getTrainingSummaryDuration() - request.getTrainingDuration())
-            );
+            month.setTrainingSummaryDuration(month.getTrainingSummaryDuration() + request.getTrainingDuration());
+        } else {
+            month.setTrainingSummaryDuration(Math.max(0, month.getTrainingSummaryDuration() - request.getTrainingDuration()));
         }
-        repository.save(workload);
+
+        repository.save(trainerWorkload);
     }
 
     //returns the trainer's workload for the specified month and year
     public TrainerWorkloadResponse getWorkload(String username, int year, int month) {
+        TrainerWorkload trainer = repository.findByTrainerUsername(username)
+                                                                            .orElseThrow(() ->
+                                                                                    new RuntimeException("Trainer not found"));
 
-        TrainerWorkload workload = repository.findByTrainerUsernameAndYearAndMonth(username, year, month)
-                                             .orElseThrow(() -> new RuntimeException("Trainer workload not found"));
+        TrainingYear trainingYear = trainer.getYears()
+                                                    .stream()
+                                                    .filter(y -> y.getYear() == year)
+                                                    .findFirst()
+                                                    .orElseThrow(() ->
+                                                            new RuntimeException("Year not found"));
+
+        TrainingMonth trainingMonth = trainingYear.getMonths()
+                                                            .stream()
+                                                            .filter(m -> m.getMonth() == month)
+                                                            .findFirst()
+                                                            .orElseThrow(() ->
+                                                                    new RuntimeException("Month not found"));
 
         TrainerWorkloadResponse response = new TrainerWorkloadResponse();
 
-        response.setTrainerUsername(workload.getTrainerUsername());
-        response.setTrainerFirstName(workload.getTrainerFirstName());
-        response.setTrainerLastName(workload.getTrainerLastName());
-        response.setActive(workload.isActive());
-        response.setYear(workload.getYear());
-        response.setMonth(workload.getMonth());
-        response.setTrainingSummaryDuration(workload.getTrainingSummaryDuration());
+        response.setTrainerUsername(trainer.getTrainerUsername());
+        response.setTrainerFirstName(trainer.getTrainerFirstName());
+        response.setTrainerLastName(trainer.getTrainerLastName());
+        response.setActive(trainer.isActive());
+        response.setYear(trainingYear.getYear());
+        response.setMonth(trainingMonth.getMonth());
+        response.setTrainingSummaryDuration(trainingMonth.getTrainingSummaryDuration());
 
         return response;
     }
