@@ -31,4 +31,11 @@ public class TrainerWorkloadController {
                 trainerWorkloadService.getWorkload(username, year, month)
         );
     }
+
+    @DeleteMapping
+    public ResponseEntity<String> deleteWorkload(@RequestParam String username) {
+        trainerWorkloadService.deleteWorkload(username);
+
+        return ResponseEntity.ok("Trainer workload deleted!");
+    }
 }

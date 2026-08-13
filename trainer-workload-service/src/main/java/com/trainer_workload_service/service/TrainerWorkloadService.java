@@ -103,4 +103,8 @@ public class TrainerWorkloadService {
 
         return response;
     }
+
+    public void deleteWorkload(String username) {
+        repository.deleteByTrainerUsername(username);
+    }
 }
